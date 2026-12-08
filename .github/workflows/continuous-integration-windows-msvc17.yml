@@ -1,0 +1,47 @@
+name: Continuous Integration Build (Windows, Visual Studio 2022)
+
+on:
+  workflow_dispatch:  # Allow manual triggers
+  push:
+    branches: [ "main" ]
+
+env:
+  MLE_ROOT: C:\opt\MagicLantern
+
+jobs:
+  windows-build:
+    name: Windows Build
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Add msbuild to Path
+        uses: microsoft/setup-msbuild@v2
+        with:
+          msbuild-architecture: x64
+
+      # The mle-core-mlert artifact has the headers of the Runtime Engine and
+      # of the Core libraries. The loaders are static libraries: they are
+      # linked into the title.
+      - name: Download mle-core-mlert artifacts
+        shell: cmd
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir %MLE_ROOT%
+          gh run download --repo magic-lantern-studio/mle-core-mlert --name mle-core-mlert-windows-Release --dir %MLE_ROOT%
+          if errorlevel 1 exit /b 1
+
+      - name: Build Release with msbuild
+        shell: cmd
+        run: |
+          cd Loaders\build\windows\msvc17
+          msbuild mlloaders.sln /p:Configuration=Release /p:Platform=x64
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mle-loaders-windows-Release
+          path: ${{ env.MLE_ROOT }}

@@ -1,0 +1,56 @@
+name: Unit Tests (Ubuntu 24.04)
+
+on:
+  workflow_run:
+    workflows: [ "Continuous Integration Build (Ubuntu 24.04)" ]
+    types: [ completed ]
+    branches: [ main ]
+  workflow_dispatch:  # Allow manual triggers
+
+env:
+  MLE_ROOT: ${{ github.workspace }}/MagicLantern
+
+jobs:
+  unit-tests:
+    name: Ubuntu 24.04 Unit Tests (${{ matrix.flavor }}, ${{ matrix.build_type }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [ rehearsal, inventor, runtime ]
+        build_type: [ Release, Debug ]
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake libgtest-dev libx11-dev libxt-dev
+
+      # The artifact of the build run that started this one (or of the newest
+      # build, when started by hand).
+      - name: Download the loaders
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          gh run download $RUN_ID \
+            --repo ${{ github.repository }} \
+            --name mle-loaders-ubuntu-24.04-${{ matrix.build_type }} \
+            --dir "$MLE_ROOT"
+          ls "$MLE_ROOT/lib/${{ matrix.flavor }}"
+
+      - name: Build unit tests
+        run: |
+          cmake -S Loaders/test/linux/libLoaders-test -B build/test -G "Unix Makefiles" \
+            -DLOADERS_FLAVOR=${{ matrix.flavor }} \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          cmake --build build/test --parallel 4
+
+      - name: Run unit tests
+        run: ctest --test-dir build/test --output-on-failure

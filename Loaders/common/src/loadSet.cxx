@@ -1,15 +1,15 @@
-/** @defgroup MleFoundation Magic Lantern Runtime Engine Foundation Library API */
-
 /**
  * @file loadSet.cxx
- * @ingroup MleFoundation
+ * @ingroup MleLoaders
+ *
+ * Makes a set, from its workprint item or from its playprint chunk.
  */
 
 // COPYRIGHT_BEGIN
 //
 // The MIT License (MIT)
 //
-// Copyright (c) 2003-2024 Wizzer Works
+// Copyright (c) 2003-2026 Wizzer Works
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -45,10 +45,12 @@
 #include <mle/mlAssert.h>
 #include <mle/mlFileio.h>
 
-// Include Magic Lantern Runtime Engine header files.
+// Include Magic Lantern Player header files.
 #include "mle/MleLoad.h"
 #include "mle/MleSet.h"
 #include "mle/MleDirector.h"
+
+#include "loaders.h"
 
 #ifdef MLE_DIGITAL_WORKPRINT
 
@@ -68,6 +70,10 @@
 static MleSet *
 _mlCreateSet(MleDwpSet *wpi)
 {
+    /* A set of the workprint has a name and a class. */
+    if ( wpi->getName() == NULL || wpi->getType() == NULL )
+        return NULL;
+
     /* Look up Set class. */
     const MleSetClass *sc = MleSetClass::find(wpi->getType());
 
@@ -97,10 +103,10 @@ _mlCreateSet(MleDwpSet *wpi)
     MleDwpItem *prop = wpi->getFirstChild();
     while ( prop )
     {
-#if defined(WIN32)
+#if defined(_WINDOWS)
         if ( prop->isa("MleDwpProperty") )
 #else
-		if ( prop->isa(MleDwpProperty::typeId) )
+        if ( prop->isa(MleDwpProperty::typeId) )
 #endif
             set->poke(((MleDwpProperty *)prop)->getName(),
                 &((MleDwpProperty *)prop)->m_data);
@@ -111,54 +117,48 @@ _mlCreateSet(MleDwpSet *wpi)
     return set;
 }
 
-// Rehearsal time version of mlLoadSet (note it takes a string set name)
-//   This function relies on extern functions to deliver a workprint
-//   specification of the Set to load:
-//
-//	MleDwpSet *_mlGetWorkprintSet(const char *setname);
-//	void _mlReleaseWorkprintSet(MleDwpItem *item);
-//
-//   The first should return a pointer to a workprint Set, which may
-//   contain other configuring items.  The second is a call to release
-//   the group, in case this is a temporary allocation.
-//
+// Workprint version of the Set loader (note it takes a string set name).
+namespace mlLoaders {
+
 MleSet *
-mlLoadSet(const char *id)
+loadSetByName(const char *id)
 {
-	// Declare functions.
-	extern MleDwpSet *_mlGetWorkprintSet(const char *setname);
-	extern void _mlReleaseWorkprintSet(MleDwpItem *item);
-
-	// Get the workprint item.
-	MleDwpSet *wpset = _mlGetWorkprintSet(id);
-	if ( wpset == NULL )
-	{
-		printf("can't find set %s in workprint.\n",id);
-		return NULL;
-	}
-
-	// Create the Set.
-	MleSet *set = _mlCreateSet(wpset);
-	if(! set)
-	{
-		printf("error creating %s, a set of type %s.\n",
-			wpset->getName(), wpset->getType());
-		// release the workprint
-        _mlReleaseWorkprintSet(wpset);
+    // There is no set without a name.
+    if ( id == NULL )
         return NULL;
-	}
 
-	// Run the initialization function.
-	set->init();
+    // Get the workprint item.
+    MleDwpSet *wpset = getSet(id);
+    if ( wpset == NULL )
+    {
+        printf("can't find set %s in workprint.\n",id);
+        return NULL;
+    }
 
-	// Put the set in the registry.
-	set->registerInstance(wpset->getName());
+    // Create the Set.
+    MleSet *set = _mlCreateSet(wpset);
+    if(! set)
+    {
+        printf("error creating %s, a set of type %s.\n",
+            wpset->getName(), wpset->getType());
+        // release the workprint
+        releaseSet(wpset);
+        return NULL;
+    }
 
-	// Release the workprint.
-	_mlReleaseWorkprintSet(wpset);
+    // Run the initialization function.
+    set->init();
 
-	// and return the set.
-	return set;
+    // Put the set in the registry.
+    set->registerInstance(wpset->getName());
+
+    // Release the workprint.
+    releaseSet(wpset);
+
+    // and return the set.
+    return set;
+}
+
 }
 
 #endif /* MLE_DIGITAL_WORKPRINT */
@@ -172,14 +172,14 @@ mlLoadSet(const char *id)
 #include "mle/ppinput.h"
 
 
-static void
+// Returns FALSE if the Set chunk is missing or damaged.
+static int
 _mlCreateSet(int id)
 {
-    int chunkTOCIndex;
-    long curFileOffset, setChunkOffset;
     unsigned char *setChunk, *tmpSetChunk;
     unsigned int setChunkLength;
     FILE *ppFilePtr;
+    long curFileOffset;
 
     /*
      * Make sure there is a playprint file pointer.
@@ -194,58 +194,57 @@ _mlCreateSet(int id)
     curFileOffset = mlFTell(ppFilePtr);
 
     /*
-     * Seek to the beginning of the appropriate Set chunk.
-     * XXX Mark will do the clean up to make use of the tag and size of
-     *     MleDppChunk structure correctly.
+     * Read the Set chunk.
      */
-    chunkTOCIndex = MleRTSetChunk[id];
-    setChunkOffset = g_theTitle->m_dpp->getTOCOffset((unsigned long) chunkTOCIndex);
-    mlFSeek(ppFilePtr, setChunkOffset + sizeof(MlDppTag), SEEK_SET);
-
-    /*
-     * Allocate memory to store the Set chunk, read in the size and content
-     * of the Set chunk.
-     */
-    mlFRead(&setChunkLength, sizeof(unsigned int), 1, ppFilePtr);
-    setChunk = new unsigned char[setChunkLength];
-    mlFRead(setChunk, setChunkLength, 1, ppFilePtr);
+    setChunk = mlReadPlayprintChunk(MleRTSetChunk[id], &setChunkLength);
+    int ok = (setChunk != NULL);
 
     /*
      * Interpret the Set chunk, create the Set, initialize its property
      * values if any.
      */
-    tmpSetChunk = setChunk;
-    unsigned char *&setChunkRef = tmpSetChunk;
-    parseStream(setChunkRef, setChunk, setChunk + setChunkLength,
-		MLE_CHUNK_SET);
-
-    delete [] setChunk;
+    if (ok)
+    {
+        tmpSetChunk = setChunk;
+        unsigned char *&setChunkRef = tmpSetChunk;
+        ok = parseStream(setChunkRef, setChunk, setChunk + setChunkLength,
+            MLE_CHUNK_SET);
+        delete [] setChunk;
+    }
 
     /*
      * Restore the current position of the playprint.
      */
     mlFSeek(ppFilePtr, curFileOffset, SEEK_SET);
+    return ok;
 }
 
 
 // This is the run-time version of the Set loader/creator.
+// Returns NULL if the Set chunk is missing or damaged, or does not make the
+// Set.
+namespace mlLoaders {
+
 MleSet *
-mlLoadSet(const int id)
+loadSetByIndex(int id)
 {
-    MLE_ASSERT(id >= 0);
-    MLE_ASSERT(id < mlRTSetLength);
+    if (! _ML_IN_TABLE(id, mlRTSetLength))
+        return NULL;
 
     if (! mlRTSet[id].ptr)
-	{
-		// Find the Set chunk in the playprint, create the Set,
-		// and initialize the Set property values.
-		_mlCreateSet(id);
+    {
+        // Find the Set chunk in the playprint, create the Set,
+        // and initialize the Set property values.
+        if (! _mlCreateSet(id) || ! mlRTSet[id].ptr)
+            return NULL;
 
-		// Run the initialization function.
-		(mlRTSet[id].ptr)->init();
+        // Run the initialization function.
+        (mlRTSet[id].ptr)->init();
     }
 
     return mlRTSet[id].ptr;
+}
+
 }
 
 #endif /* MLE_DIGITAL_PLAYPRINT */

@@ -13,7 +13,8 @@ lib_LTLIBRARIES = libmlloaders.la
 
 # Sources for libmlloaders
 libmlloaders_la_SOURCES = \
-    $(top_srcdir)/../../common/src/loadSet.cxx
+    $(top_srcdir)/../../common/src/loadSet.cxx \
+    $(top_srcdir)/../../common/src/mlLoaders.cxx
 
 # Linker options libTestProgram
 libmlloaders_la_LDFLAGS = -version-info 1:0:0
@@ -21,6 +22,7 @@ libmlloaders_la_LDFLAGS = -version-info 1:0:0
 # Compiler options. Here we are adding the include directory
 # to be searched for headers included in the source code.
 libmlloaders_la_CPPFLAGS = \
+    -I$(top_srcdir)/../../common/include \
     -DMLE_NOT_UTIL_DLL \
     -DMLE_NOT_RUNTIME_DLL \
     -DMLE_NOT_DWP_DLL \

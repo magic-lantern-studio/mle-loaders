@@ -1,0 +1,29 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "loaders_rehearsal", "loaders_rehearsal.vcxproj", "{8064C040-CB9C-5592-8190-BD7DB1C0DF0D}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "loaders_tools", "loaders_tools.vcxproj", "{06C1868A-41D7-597D-99DA-AB1319BB322A}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "loaders_runtime", "loaders_runtime.vcxproj", "{E8961DA8-03BB-5C20-A32A-99D62C6457D9}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8064C040-CB9C-5592-8190-BD7DB1C0DF0D}.Debug|x64.ActiveCfg = Debug|x64
+		{8064C040-CB9C-5592-8190-BD7DB1C0DF0D}.Debug|x64.Build.0 = Debug|x64
+		{8064C040-CB9C-5592-8190-BD7DB1C0DF0D}.Release|x64.ActiveCfg = Release|x64
+		{8064C040-CB9C-5592-8190-BD7DB1C0DF0D}.Release|x64.Build.0 = Release|x64
+		{06C1868A-41D7-597D-99DA-AB1319BB322A}.Debug|x64.ActiveCfg = Debug|x64
+		{06C1868A-41D7-597D-99DA-AB1319BB322A}.Debug|x64.Build.0 = Debug|x64
+		{06C1868A-41D7-597D-99DA-AB1319BB322A}.Release|x64.ActiveCfg = Release|x64
+		{06C1868A-41D7-597D-99DA-AB1319BB322A}.Release|x64.Build.0 = Release|x64
+		{E8961DA8-03BB-5C20-A32A-99D62C6457D9}.Debug|x64.ActiveCfg = Debug|x64
+		{E8961DA8-03BB-5C20-A32A-99D62C6457D9}.Debug|x64.Build.0 = Debug|x64
+		{E8961DA8-03BB-5C20-A32A-99D62C6457D9}.Release|x64.ActiveCfg = Release|x64
+		{E8961DA8-03BB-5C20-A32A-99D62C6457D9}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+EndGlobal

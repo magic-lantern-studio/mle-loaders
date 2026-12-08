@@ -1,0 +1,7 @@
+#DWP 1.0 ascii
+( SetDef PlainSet
+  ( HeaderFile PlainSet.h )
+)
+( Stage TestStage TestStageClass
+  ( Set theSet PlainSet )
+)

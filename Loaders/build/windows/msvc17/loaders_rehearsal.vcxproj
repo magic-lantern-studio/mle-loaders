@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{8064C040-CB9C-5592-8190-BD7DB1C0DF0D}</ProjectGuid>
+    <RootNamespace>loaders_rehearsal</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(Platform)\$(Configuration)\loaders_rehearsal\</OutDir>
+    <IntDir>$(Platform)\$(Configuration)\loaders_rehearsal\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
+    <TargetName>mlloadersd</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <TargetName>mlloaders</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <PreprocessorDefinitions>MLE_REHEARSAL;MLE_DIGITAL_WORKPRINT;MLE_UTIL_DLL;MLE_MATH_DLL;MLE_RUNTIME_DLL;MLE_DWP_DLL;MLE_DEBUG;_DEBUG;ML_MATH_DEBUG=1;ML_FIXED_POINT=0;_WINDOWS;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>..\..\..\common\include;$(MLE_ROOT)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <PostBuildEvent>
+      <Message>Install the library and its header</Message>
+      <Command>if not exist $(MLE_ROOT)\lib64\rehearsal mkdir $(MLE_ROOT)\lib64\rehearsal
+copy /Y $(OutDir)mlloadersd.lib $(MLE_ROOT)\lib64\rehearsal\mlloadersd.lib
+if not exist $(MLE_ROOT)\include\mle mkdir $(MLE_ROOT)\include\mle
+copy /Y ..\..\..\common\include\mle\mlLoaders.h $(MLE_ROOT)\include\mle\mlLoaders.h</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <PreprocessorDefinitions>MLE_REHEARSAL;MLE_DIGITAL_WORKPRINT;MLE_UTIL_DLL;MLE_MATH_DLL;MLE_RUNTIME_DLL;MLE_DWP_DLL;NDEBUG;ML_MATH_DEBUG=0;ML_FIXED_POINT=0;_WINDOWS;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>..\..\..\common\include;$(MLE_ROOT)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <PostBuildEvent>
+      <Message>Install the library and its header</Message>
+      <Command>if not exist $(MLE_ROOT)\lib64\rehearsal mkdir $(MLE_ROOT)\lib64\rehearsal
+copy /Y $(OutDir)mlloaders.lib $(MLE_ROOT)\lib64\rehearsal\mlloaders.lib
+if not exist $(MLE_ROOT)\include\mle mkdir $(MLE_ROOT)\include\mle
+copy /Y ..\..\..\common\include\mle\mlLoaders.h $(MLE_ROOT)\include\mle\mlLoaders.h</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\..\common\include\mle\mlLoaders.h" />
+    <ClInclude Include="..\..\..\common\src\loaders.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\..\common\src\loadDwp.cxx" />
+    <ClCompile Include="..\..\..\common\src\loadSet.cxx" />
+    <ClCompile Include="..\..\..\common\src\mlLoaders.cxx" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

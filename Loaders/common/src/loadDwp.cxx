@@ -1,15 +1,15 @@
-/** @defgroup MleFoundation Magic Lantern Runtime Engine Foundation Library API */
-
 /**
  * @file loadDwp.cxx
- * @ingroup MleFoundation
+ * @ingroup MleLoaders
+ *
+ * Finds the items of a Digital Workprint, and releases them after use.
  */
 
 // COPYRIGHT_BEGIN
 //
 // The MIT License (MIT)
 //
-// Copyright (c) 2015-2024 Wizzer Works
+// Copyright (c) 2003-2026 Wizzer Works
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -41,9 +41,6 @@
 // Include system header files.
 #include <stdio.h>
 
-// Include Magic Lantern header files.
-#include "mle/mlAssert.h"
-
 // Include Digital Workprint header files.
 #include "mle/DwpItem.h"
 #include "mle/DwpDSOFile.h"
@@ -56,120 +53,145 @@
 
 // Include Magic Lantern Runtime Engine header files.
 #include "mle/MleRuntime.h"
-
 #ifdef MLE_REHEARSAL
-// Include ATK header files.
-#include "mle/MlePlayer.h"
-
-MLE_RUNTIME_API MlePlayer *_mlPlayer = NULL;
+#include "mle/player.h"
 #endif /* MLE_REHEARSAL */
 
-static void releaseItem(MleDwpItem *item)
-{
-#ifdef MLE_REHEARSAL
-	if ( _mlPlayer )
-	{
-		// Find the root.
-		while ( item->getParent() )
-			item = item->getParent();
-		
-		delete item;
-	}
-#endif /* MLE_REHEARSAL */
-}
+#include "loaders.h"
 
-MleDwpGroup *_mlGetWorkprintGroup(const char *id)
-{
+// Where an item comes from. In a rehearsal player with a callback for the kind
+// of item, the authoring tool gives a workprint for each request, which belongs
+// to the loader. Otherwise the item is found in the workprint of the title.
 #ifdef MLE_REHEARSAL
-	if ( _mlPlayer )
-		mlSetWorkprint(_mlPlayer->sendGetWorkprintGroup(id));
-#endif /* MLE_REHEARSAL */
-
-	MLE_ASSERT(mlGetWorkprint());
-#if defined(WIN32)
-    MleDwpFinder groupFinder("MleDwpGroup",id,0);
+#define FROM_TOOL(kind) \
+    (mlGetPlayer() != nullptr && mlGetPlayer()->sendGetWorkprint##kind != nullptr)
 #else
-	MleDwpFinder groupFinder(MleDwpGroup::typeId,id,0);
-#endif
-	return (MleDwpGroup *)groupFinder.find(mlGetWorkprint());
-}
-
-void _mlReleaseWorkprintGroup(MleDwpItem *group)
-{
-	releaseItem(group);
-}
-
-MleDwpScene *_mlGetWorkprintScene(const char *id)
-{
-#ifdef MLE_REHEARSAL
-	if ( _mlPlayer )
-		mlSetWorkprint(_mlPlayer->sendGetWorkprintScene(id));
+#define FROM_TOOL(kind) false
 #endif /* MLE_REHEARSAL */
 
-	MLE_ASSERT(mlGetWorkprint());
-#if defined(WIN32)
-	MleDwpFinder sceneFinder("MleDwpScene",id,0);
-#else
-	MleDwpFinder sceneFinder(MleDwpScene::typeId,id,0);
-#endif
-	return (MleDwpScene *)sceneFinder.find(mlGetWorkprint());
+// Delete the workprint that holds an item.
+static void deleteWorkprint(MleDwpItem *item)
+{
+    while ( item->getParent() )
+        item = item->getParent();
+    if ( mlGetWorkprint() == item )
+        mlSetWorkprint(NULL);
+    delete item;
 }
 
-void _mlReleaseWorkprintScene(MleDwpItem *scene)
+// Find an item in the workprint. A workprint of the tool without the item is
+// deleted here, as there is nothing to release it with.
+static MleDwpItem *findItem(MleDwpFinder &finder, bool fromTool)
 {
-	releaseItem(scene);
+    if ( mlGetWorkprint() == NULL )
+        return NULL;
+
+    MleDwpItem *found = finder.find(mlGetWorkprint());
+    if ( found == NULL && fromTool )
+        deleteWorkprint(mlGetWorkprint());
+    return found;
 }
 
-MleDwpMediaRef *_mlGetWorkprintMediaRef(const char *id)
+namespace mlLoaders {
+
+MleDwpGroup *getGroup(const char *id)
 {
+    if ( id == NULL )
+        return NULL;
+
+    bool fromTool = FROM_TOOL(Group);
 #ifdef MLE_REHEARSAL
-	if ( _mlPlayer )
-	{
-		mlSetWorkprint(_mlPlayer->sendGetWorkprintMediaRef(id));
-
-		// If we fail, just return NULL.
-		if ( mlGetWorkprint() == NULL )
-			return NULL;
-	}
+    if ( fromTool )
+        mlSetWorkprint(mlGetWorkprintGroup(id));
 #endif /* MLE_REHEARSAL */
 
-	MLE_ASSERT(mlGetWorkprint());
-#if defined(WIN32)
-	MleDwpFinder mediaRefFinder("MleDwpMediaRef",id,0);
+#if defined(_WINDOWS)
+    MleDwpFinder finder("MleDwpGroup",id,0);
 #else
-	MleDwpFinder mediaRefFinder(MleDwpMediaRef::typeId,id,0);
+    MleDwpFinder finder(MleDwpGroup::typeId,id,0);
 #endif
-	return (MleDwpMediaRef *)mediaRefFinder.find(mlGetWorkprint());
+    return (MleDwpGroup *)findItem(finder, fromTool);
 }
 
-void _mlReleaseWorkprintMediaRef(MleDwpMediaRef *mediaRef)
+void releaseGroup(MleDwpItem *group)
 {
-	releaseItem(mediaRef);
+    if ( FROM_TOOL(Group) )
+        deleteWorkprint(group);
 }
 
-MleDwpSet *_mlGetWorkprintSet(const char *id)
+MleDwpScene *getScene(const char *id)
 {
+    if ( id == NULL )
+        return NULL;
+
+    bool fromTool = FROM_TOOL(Scene);
 #ifdef MLE_REHEARSAL
-	if ( _mlPlayer )
-	{
-		mlSetWorkprint(_mlPlayer->sendGetWorkprintSet(id));
-
-		// If we fail, just return NULL.
-		if ( mlGetWorkprint() == NULL )
-			return NULL;
-	}
+    if ( fromTool )
+        mlSetWorkprint(mlGetWorkprintScene(id));
 #endif /* MLE_REHEARSAL */
 
-	MLE_ASSERT(mlGetWorkprint());
-#if defined(WIN32)
-	MleDwpFinder setFinder("MleDwpSet",id,0);
+#if defined(_WINDOWS)
+    MleDwpFinder finder("MleDwpScene",id,0);
 #else
-	MleDwpFinder setFinder(MleDwpSet::typeId,id,0);
+    MleDwpFinder finder(MleDwpScene::typeId,id,0);
 #endif
-	return (MleDwpSet *)setFinder.find(mlGetWorkprint());
+    return (MleDwpScene *)findItem(finder, fromTool);
 }
 
-void _mlReleaseWorkprintSet(MleDwpItem *set)
+void releaseScene(MleDwpItem *scene)
 {
-	releaseItem(set);
+    if ( FROM_TOOL(Scene) )
+        deleteWorkprint(scene);
+}
+
+MleDwpMediaRef *getMediaRef(const char *id)
+{
+    if ( id == NULL )
+        return NULL;
+
+    bool fromTool = FROM_TOOL(MediaRef);
+#ifdef MLE_REHEARSAL
+    if ( fromTool )
+        mlSetWorkprint(mlGetWorkprintMediaRef(id));
+#endif /* MLE_REHEARSAL */
+
+#if defined(_WINDOWS)
+    MleDwpFinder finder("MleDwpMediaRef",id,0);
+#else
+    MleDwpFinder finder(MleDwpMediaRef::typeId,id,0);
+#endif
+    return (MleDwpMediaRef *)findItem(finder, fromTool);
+}
+
+void releaseMediaRef(MleDwpMediaRef *mediaRef)
+{
+    if ( FROM_TOOL(MediaRef) )
+        deleteWorkprint(mediaRef);
+}
+
+MleDwpSet *getSet(const char *id)
+{
+    if ( id == NULL )
+        return NULL;
+
+    bool fromTool = FROM_TOOL(Set);
+#ifdef MLE_REHEARSAL
+    if ( fromTool )
+        mlSetWorkprint(mlGetWorkprintSet(id));
+#endif /* MLE_REHEARSAL */
+
+#if defined(_WINDOWS)
+    MleDwpFinder finder("MleDwpSet",id,0);
+#else
+    MleDwpFinder finder(MleDwpSet::typeId,id,0);
+#endif
+    return (MleDwpSet *)findItem(finder, fromTool);
+}
+
+void releaseSet(MleDwpItem *set)
+{
+    if ( FROM_TOOL(Set) )
+        deleteWorkprint(set);
+}
+
 }

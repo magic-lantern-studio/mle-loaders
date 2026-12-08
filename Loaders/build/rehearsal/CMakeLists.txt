@@ -65,11 +65,11 @@ endif()
 # Fail early if one of the required packages cannot be found. The loaders
 # are built against the header files installed in $MLE_ROOT by
 # mle-core-util, mle-core-dwp and mle-core-mlert, and mle-atk.
-foreach(header mle/mlTypes.h mle/MleLoad.h mle/MleSet.h mle/DwpLoad.h mle/MlePlayer.h)
+foreach(header mle/mlTypes.h mle/MleLoad.h mle/MleSet.h mle/DwpLoad.h mle/MleLoader.h mle/player.h)
   if (NOT EXISTS $ENV{MLE_ROOT}/include/${header})
     message(FATAL_ERROR
       "Could not find $ENV{MLE_ROOT}/include/${header}. "
-      "Install mle-core-util, mle-core-dwp, mle-core-mlert and mle-atk into MLE_ROOT first.")
+      "Install mle-core-util, mle-core-dwp and mle-core-mlert into MLE_ROOT first.")
   endif()
 endforeach()
 
@@ -84,13 +84,14 @@ add_compile_definitions(
   $<$<CONFIG:Debug>:MLE_DEBUG>)
 
 # Specify the include directories for the header files
-include_directories($ENV{MLE_ROOT}/include)
+include_directories(../../common/include $ENV{MLE_ROOT}/include)
 
 # The loaders library, libmlloaders. Like the autotools build, it is not
 # linked against the Magic Lantern libraries.
 add_library(mlloaders SHARED
   ../../common/src/loadDwp.cxx
-  ../../common/src/loadSet.cxx)
+  ../../common/src/loadSet.cxx
+  ../../common/src/mlLoaders.cxx)
 set_target_properties(mlloaders PROPERTIES VERSION 1.0.0 SOVERSION 1)
 target_compile_options(mlloaders PRIVATE $<$<CONFIG:Debug>:-O0>)
 
@@ -102,6 +103,7 @@ if (WITH_LOG4CXX)
 endif()
 
 install(TARGETS mlloaders LIBRARY DESTINATION lib/rehearsal)
+install(FILES ../../common/include/mle/mlLoaders.h DESTINATION include/mle)
 
 # Uninstall libraries
 add_custom_target("uninstall" COMMENT "Uninstall installed files")

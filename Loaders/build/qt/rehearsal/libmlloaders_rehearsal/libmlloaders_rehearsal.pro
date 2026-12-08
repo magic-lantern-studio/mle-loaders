@@ -14,6 +14,7 @@ DEFINES += QT_DEPRECATED_WARNINGS
 
 INCLUDEPATH += \
     $$PWD/../../../../common/include \
+    $$PWD/../../../../common/include \
     /opt/MagicLantern/include \
     /usr/local/include
 
@@ -31,7 +32,8 @@ DEFINES += \
 
 SOURCES += \
     $$PWD/../../../../common/src/loadDwp.cxx \
-    $$PWD/../../../../common/src/loadSet.cxx
+    $$PWD/../../../../common/src/loadSet.cxx \
+    $$PWD/../../../../common/src/mlLoaders.cxx
 
 HEADERS +=
 
