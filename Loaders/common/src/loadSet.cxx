@@ -190,11 +190,13 @@ _mlCreateSet(int id)
     long curFileOffset;
 
     /*
-     * Make sure there is a playprint file pointer.
+     * There is no Set without a playprint to read it from.
      */
-    MLE_ASSERT(g_theTitle->m_dpp);
+    if (g_theTitle == NULL || g_theTitle->m_dpp == NULL)
+        return FALSE;
     ppFilePtr = g_theTitle->m_dpp->getFp();
-    MLE_ASSERT(ppFilePtr);
+    if (ppFilePtr == NULL)
+        return FALSE;
 
     /*
      * Save the current position of the playprint.
@@ -229,8 +231,8 @@ _mlCreateSet(int id)
 
 
 // This is the run-time version of the Set loader/creator.
-// Returns NULL if the Set chunk is missing or damaged, or does not make the
-// Set.
+// Returns NULL if there is no playprint, or the Set chunk is missing or
+// damaged, or does not make the Set.
 namespace mlLoaders {
 
 MleSet *
