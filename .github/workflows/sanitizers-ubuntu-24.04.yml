@@ -1,0 +1,73 @@
+name: Sanitizers (Ubuntu 24.04)
+
+# Build the loaders and their unit tests with AddressSanitizer and
+# UndefinedBehaviorSanitizer, and run the tests under them, after the Ubuntu
+# build has completed successfully. Any memory error, leak or undefined
+# behavior fails the job.
+on:
+  workflow_run:
+    workflows: [ "Continuous Integration Build (Ubuntu 24.04)" ]
+    types: [ completed ]
+    branches: [ main ]
+  workflow_dispatch:  # Allow manual triggers
+
+env:
+  MLE_ROOT: ${{ github.workspace }}/MagicLantern
+  SANITIZE: -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer
+
+jobs:
+  sanitizers:
+    name: Ubuntu 24.04 ASan + UBSan (${{ matrix.flavor }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [ rehearsal, inventor, runtime ]
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      # Test the same commit that was built.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake libgtest-dev libx11-dev libxt-dev
+
+      # The mle-atk artifact has the libraries and headers that the loaders
+      # depend on. They are not built with the sanitizers.
+      - name: Download mle-atk artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download \
+            --repo magic-lantern-studio/mle-atk \
+            --name mle-atk-ubuntu-24.04-Debug \
+            --dir "$MLE_ROOT"
+
+      # A Debug library, so that assertions are on.
+      - name: Build and install the loaders with the sanitizers
+        run: |
+          cmake -S Loaders/build/${{ matrix.flavor }} -B build/loaders -G "Unix Makefiles" \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="$SANITIZE" \
+            -DCMAKE_INSTALL_PREFIX="$MLE_ROOT" -DCMAKE_PREFIX_PATH="$MLE_ROOT"
+          cmake --build build/loaders --parallel 4
+          cmake --install build/loaders
+
+      - name: Build the unit tests with the sanitizers
+        run: |
+          cmake -S Loaders/test/linux/libLoaders-test -B build/test -G "Unix Makefiles" \
+            -DLOADERS_FLAVOR=${{ matrix.flavor }} \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="$SANITIZE"
+          cmake --build build/test --parallel 4
+
+      - name: Run the unit tests
+        env:
+          ASAN_OPTIONS: detect_leaks=1:abort_on_error=0
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ctest --test-dir build/test --output-on-failure
