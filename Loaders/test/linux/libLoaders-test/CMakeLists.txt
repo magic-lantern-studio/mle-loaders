@@ -63,7 +63,7 @@ if (LOADERS_FLAVOR STREQUAL "runtime")
   set(LOADERS_TESTS testPlayprintLoaders.cxx)
 else()
   add_compile_definitions(MLE_DIGITAL_WORKPRINT)
-  set(LOADERS_TESTS testWorkprintLoaders.cxx)
+  set(LOADERS_TESTS testWorkprintLoaders.cxx testSetLoading.cxx)
   if (LOADERS_FLAVOR STREQUAL "rehearsal")
     add_compile_definitions(MLE_REHEARSAL)
     find_package(X11 REQUIRED)
@@ -75,6 +75,17 @@ add_executable(loadersTest ${LOADERS_TESTS})
 target_include_directories(loadersTest PRIVATE $ENV{MLE_ROOT}/include)
 target_compile_definitions(loadersTest PRIVATE
   LOADERS_TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+# A set class that the tests load with mlLoadDSO. It is built in dso/, which is
+# not on the default search path; the program resolves its symbols.
+if (NOT LOADERS_FLAVOR STREQUAL "runtime")
+  set(LOADERS_DSO_DIR ${CMAKE_CURRENT_BINARY_DIR}/dso)
+  add_library(DsoSet MODULE DsoSet.cxx)
+  target_include_directories(DsoSet PRIVATE $ENV{MLE_ROOT}/include)
+  set_target_properties(DsoSet PROPERTIES
+    PREFIX "" LIBRARY_OUTPUT_DIRECTORY ${LOADERS_DSO_DIR})
+  target_compile_definitions(loadersTest PRIVATE LOADERS_DSO_DIR="${LOADERS_DSO_DIR}")
+  add_dependencies(loadersTest DsoSet)
+endif()
 target_link_libraries(loadersTest
   ${LOADERS_LIBRARIES}
   ${LOADERS_SYSTEM_LIBS}

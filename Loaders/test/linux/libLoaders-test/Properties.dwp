@@ -1,0 +1,28 @@
+#DWP 1.0 ascii
+( SetDef PropertySet
+  ( HeaderFile PropertySet.h )
+  ( PropertyDef position MlVector2 )
+  ( PropertyDef size MlVector2 )
+)
+( Stage TestStage TestStageClass
+  ( Set whole PropertySet
+    ( Property position MlVector2 1.0 2.0 )
+    ( Property size MlVector2 640.0 480.0 )
+  )
+  ( Set odd PropertySet
+    ( Property colour MlVector2 1.0 1.0 )
+    ( Property position int 3 )
+    ( Property position NoSuchType 3 )
+    ( Property size MlVector2 8.0 8.0 )
+  )
+  ( Set nameless PropertySet
+    ( Property )
+    ( Property size MlVector2 8.0 8.0 )
+  )
+  ( Set unmade UnmadeSet
+    ( Property size MlVector2 8.0 8.0 )
+  )
+  ( Set unknown NoSuchSet )
+  ( Set classless )
+  ( Set fromLibrary DsoSet )
+)

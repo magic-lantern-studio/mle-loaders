@@ -96,8 +96,11 @@ _mlCreateSet(MleDwpSet *wpi)
     /* Create the Set. */
     MleSet *set = sc->createInstance();
 
+    if ( set == NULL )
+        return NULL;
+
     /* Register with instance registry. */
-    if (set) set->registerInstance(wpi->getName());
+    set->registerInstance(wpi->getName());
     
     /* Apply properties. */
     MleDwpItem *prop = wpi->getFirstChild();
@@ -126,6 +129,11 @@ loadSetByName(const char *id)
     // There is no set without a name.
     if ( id == NULL )
         return NULL;
+
+    // A set that is loaded is not made again.
+    MleSet *loaded = (MleSet *)MleSet::getInstanceRegistry()->find(id);
+    if ( loaded != NULL )
+        return loaded;
 
     // Get the workprint item.
     MleDwpSet *wpset = getSet(id);

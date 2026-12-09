@@ -84,12 +84,19 @@ MleDwpItem *readWorkprint()
     return MleDwpItem::readAll(&in);
 }
 
+// The datatypes of the workprint are registered once in the program.
+class DwpEnvironment : public ::testing::Environment
+{
+    virtual void SetUp() { mleDwpInit(); }
+};
+::testing::Environment *const g_dwp =
+    ::testing::AddGlobalTestEnvironment(new DwpEnvironment);
+
 class WorkprintLoadersTest : public ::testing::Test
 {
   protected:
     static void SetUpTestSuite()
     {
-        mleDwpInit();
         PlainSet::initClass();
     }
 
@@ -197,6 +204,13 @@ TEST_F(ToolLoadersTest, ASetIsAskedOfTheToolAndItsWorkprintReleased)
     EXPECT_TRUE(mlLoadSet("theSet") != NULL);
     EXPECT_EQ(1, g_requests);
     EXPECT_TRUE(mlGetWorkprint() == NULL);
+}
+
+TEST_F(ToolLoadersTest, ASetThatIsLoadedIsNotAskedOfTheToolAgain)
+{
+    MleSet *set = mlLoadSet("theSet");
+    EXPECT_EQ(set, mlLoadSet("theSet"));
+    EXPECT_EQ(1, g_requests);
 }
 
 TEST_F(ToolLoadersTest, NothingIsKeptOfTheWorkprintsOfTheTool)
