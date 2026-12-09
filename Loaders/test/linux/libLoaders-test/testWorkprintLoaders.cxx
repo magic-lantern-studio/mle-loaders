@@ -203,7 +203,7 @@ TEST_F(ToolLoadersTest, ASetIsAskedOfTheToolAndItsWorkprintReleased)
 {
     EXPECT_TRUE(mlLoadSet("theSet") != NULL);
     EXPECT_EQ(1, g_requests);
-    EXPECT_TRUE(mlGetWorkprint() == NULL);
+    EXPECT_EQ(m_root, mlGetWorkprint());
 }
 
 TEST_F(ToolLoadersTest, ASetThatIsLoadedIsNotAskedOfTheToolAgain)

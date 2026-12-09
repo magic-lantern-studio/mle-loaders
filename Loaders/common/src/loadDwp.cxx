@@ -61,7 +61,8 @@
 
 // Where an item comes from. In a rehearsal player with a callback for the kind
 // of item, the authoring tool gives a workprint for each request, which belongs
-// to the loader. Otherwise the item is found in the workprint of the title.
+// to the loader. Otherwise the item is found in the workprint of the title,
+// which a request of the tool leaves alone.
 #ifdef MLE_REHEARSAL
 #define FROM_TOOL(kind) \
     (mlGetPlayer() != nullptr && mlGetPlayer()->sendGetWorkprint##kind != nullptr)
@@ -74,21 +75,20 @@ static void deleteWorkprint(MleDwpItem *item)
 {
     while ( item->getParent() )
         item = item->getParent();
-    if ( mlGetWorkprint() == item )
-        mlSetWorkprint(NULL);
     delete item;
 }
 
-// Find an item in the workprint. A workprint of the tool without the item is
+// Find an item in a workprint. A workprint of the tool without the item is
 // deleted here, as there is nothing to release it with.
-static MleDwpItem *findItem(MleDwpFinder &finder, bool fromTool)
+static MleDwpItem *findItem(MleDwpFinder &finder, MleDwpItem *workprint,
+    bool fromTool)
 {
-    if ( mlGetWorkprint() == NULL )
+    if ( workprint == NULL )
         return NULL;
 
-    MleDwpItem *found = finder.find(mlGetWorkprint());
+    MleDwpItem *found = finder.find(workprint);
     if ( found == NULL && fromTool )
-        deleteWorkprint(mlGetWorkprint());
+        deleteWorkprint(workprint);
     return found;
 }
 
@@ -100,9 +100,10 @@ MleDwpGroup *getGroup(const char *id)
         return NULL;
 
     bool fromTool = FROM_TOOL(Group);
+    MleDwpItem *workprint = mlGetWorkprint();
 #ifdef MLE_REHEARSAL
     if ( fromTool )
-        mlSetWorkprint(mlGetWorkprintGroup(id));
+        workprint = mlGetWorkprintGroup(id);
 #endif /* MLE_REHEARSAL */
 
 #if defined(_WINDOWS)
@@ -110,7 +111,7 @@ MleDwpGroup *getGroup(const char *id)
 #else
     MleDwpFinder finder(MleDwpGroup::typeId,id,0);
 #endif
-    return (MleDwpGroup *)findItem(finder, fromTool);
+    return (MleDwpGroup *)findItem(finder, workprint, fromTool);
 }
 
 void releaseGroup(MleDwpItem *group)
@@ -125,9 +126,10 @@ MleDwpScene *getScene(const char *id)
         return NULL;
 
     bool fromTool = FROM_TOOL(Scene);
+    MleDwpItem *workprint = mlGetWorkprint();
 #ifdef MLE_REHEARSAL
     if ( fromTool )
-        mlSetWorkprint(mlGetWorkprintScene(id));
+        workprint = mlGetWorkprintScene(id);
 #endif /* MLE_REHEARSAL */
 
 #if defined(_WINDOWS)
@@ -135,7 +137,7 @@ MleDwpScene *getScene(const char *id)
 #else
     MleDwpFinder finder(MleDwpScene::typeId,id,0);
 #endif
-    return (MleDwpScene *)findItem(finder, fromTool);
+    return (MleDwpScene *)findItem(finder, workprint, fromTool);
 }
 
 void releaseScene(MleDwpItem *scene)
@@ -150,9 +152,10 @@ MleDwpMediaRef *getMediaRef(const char *id)
         return NULL;
 
     bool fromTool = FROM_TOOL(MediaRef);
+    MleDwpItem *workprint = mlGetWorkprint();
 #ifdef MLE_REHEARSAL
     if ( fromTool )
-        mlSetWorkprint(mlGetWorkprintMediaRef(id));
+        workprint = mlGetWorkprintMediaRef(id);
 #endif /* MLE_REHEARSAL */
 
 #if defined(_WINDOWS)
@@ -160,7 +163,7 @@ MleDwpMediaRef *getMediaRef(const char *id)
 #else
     MleDwpFinder finder(MleDwpMediaRef::typeId,id,0);
 #endif
-    return (MleDwpMediaRef *)findItem(finder, fromTool);
+    return (MleDwpMediaRef *)findItem(finder, workprint, fromTool);
 }
 
 void releaseMediaRef(MleDwpMediaRef *mediaRef)
@@ -175,9 +178,10 @@ MleDwpSet *getSet(const char *id)
         return NULL;
 
     bool fromTool = FROM_TOOL(Set);
+    MleDwpItem *workprint = mlGetWorkprint();
 #ifdef MLE_REHEARSAL
     if ( fromTool )
-        mlSetWorkprint(mlGetWorkprintSet(id));
+        workprint = mlGetWorkprintSet(id);
 #endif /* MLE_REHEARSAL */
 
 #if defined(_WINDOWS)
@@ -185,7 +189,7 @@ MleDwpSet *getSet(const char *id)
 #else
     MleDwpFinder finder(MleDwpSet::typeId,id,0);
 #endif
-    return (MleDwpSet *)findItem(finder, fromTool);
+    return (MleDwpSet *)findItem(finder, workprint, fromTool);
 }
 
 void releaseSet(MleDwpItem *set)
