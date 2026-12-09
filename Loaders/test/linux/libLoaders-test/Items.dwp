@@ -1,0 +1,16 @@
+#DWP 1.0 ascii
+( Scene scene1 MleScene
+  ( HeaderFile mle/MleScene.h )
+  ( GroupRef shared )
+)
+( Group shared MleGroup
+  ( HeaderFile mle/MleGroup.h )
+)
+( MediaRef picture MleImageMediaRef
+  ( MediaRefSource
+    ( Media 0 image picture.png )
+  )
+  ( MediaRefTarget 0
+    ( Media 0 image picture.png )
+  )
+)
