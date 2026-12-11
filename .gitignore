@@ -20,3 +20,8 @@
 **/ltmain.sh
 **/depcomp
 **/rehearsalTest
+
+## Linux CMake: the Release and Debug build folders of mle-core-env/build/linux/Makefile.cmake
+
+/Loaders/build/*_release/
+/Loaders/build/*_debug/
