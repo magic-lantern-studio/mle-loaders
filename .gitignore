@@ -25,3 +25,9 @@
 
 /Loaders/build/*_release/
 /Loaders/build/*_debug/
+
+## Linux CMake: the Release and Debug build folders of the unit tests in
+## mle-core-env/build/linux/Makefile.tests
+
+/Loaders/test/linux/*_release/
+/Loaders/test/linux/*_debug/
