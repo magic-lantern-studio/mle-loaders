@@ -1,0 +1,39 @@
+# Doxygen configuration of the mle-loaders API pages. Run generate.sh, which
+# sets LOADERS_SRC (the Loaders directory of a checkout of the sources) and runs
+# doxygen from the root of the gh-pages branch.
+
+PROJECT_NAME           = "mle-loaders"
+PROJECT_BRIEF          = "Magic Lantern Loaders API"
+PROJECT_NUMBER         = 1.0.0
+
+# The header that is installed, the same for all three flavors.
+INPUT                  = doxygen/overview.md \
+                         $(LOADERS_SRC)/common/include/mle/mlLoaders.h
+STRIP_FROM_PATH        = . \
+                         $(LOADERS_SRC)/common/include
+USE_MDFILE_AS_MAINPAGE = doxygen/overview.md
+
+# Document everything that the headers declare, whether it has a comment or not.
+EXTRACT_ALL            = YES
+JAVADOC_AUTOBRIEF      = YES
+
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = __cplusplus
+
+OUTPUT_DIRECTORY       = .
+GENERATE_HTML          = YES
+HTML_OUTPUT            = .
+GENERATE_TREEVIEW      = YES
+SEARCHENGINE           = YES
+
+GENERATE_MAN           = YES
+MAN_OUTPUT             = man
+MAN_EXTENSION          = .3
+# A page for each function and member, such as "man mlLoadersInit".
+MAN_LINKS              = YES
+
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+QUIET                  = YES

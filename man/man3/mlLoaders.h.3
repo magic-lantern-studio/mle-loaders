@@ -1,0 +1,31 @@
+.TH "mle/mlLoaders.h" 3 "Version 1.0.0" "mle-loaders" \" -*- nroff -*-
+.ad l
+.nh
+.SH NAME
+mle/mlLoaders.h \- The loaders of Magic Lantern\&.  
+
+.SH SYNOPSIS
+.br
+.PP
+.SS "Functions"
+
+.in +1c
+.ti -1c
+.RI "void \fBmlLoadersInit\fP ()"
+.br
+.RI "Install the loaders in the Runtime Engine\&. "
+.in -1c
+.SH "Detailed Description"
+.PP 
+The loaders of Magic Lantern\&. 
+
+The Runtime Engine has none of its own (see mle/MleLoader\&.h): a title installs these before it loads anything\&. 
+.SH "Function Documentation"
+.PP 
+.SS "void mlLoadersInit ()\fR [extern]\fP"
+
+.PP
+Install the loaders in the Runtime Engine\&. In a rehearsal player, an item of a kind that has a callback to the authoring tool (mle/player\&.h) is asked of the tool; one with no callback is found in the workprint of the title (mlSetWorkprint)\&. 
+.SH "Author"
+.PP 
+Generated automatically by Doxygen for mle-loaders from the source code\&.
