@@ -20,3 +20,5 @@ Actions Unit Tests for Ubuntu 24.04 LTS 64bit:
 
 # Documentation
 Documentation for the Magic Lantern loader libraries can be found on the [project wiki](https://github.com/magic-lantern-studio/mle-loaders/wiki).
+
+The [API reference](https://magic-lantern-studio.github.io/mle-loaders/) describes the public header of the loaders, libmlloaders. It is also available as Unix manual pages.
